@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fcliker — Imperio Electoral Infinito</title>
+    <meta
+      name="description"
+      content="Juego clicker satírico político con progresión exponencial hasta 1e308+, 100 imágenes dinámicas, sobres dorados aleatorios, sonido Web Audio API y sala de prensa oficial."
+    />
+    <meta property="og:title" content="Fcliker — Imperio Electoral Infinito" />
+    <meta
+      property="og:description"
+      content="Construye un imperio satírico de rotondas, asesores y sobres B hasta 1e308+. Con sonido dopamínico, 20 edificios, 50 mejoras y 30 logros."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Favicon oficial de Fcliker -->
+    <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+
+    <!-- Tipografías editoriales de alto carácter: Cinzel (display), Plus Jakarta Sans (UI), JetBrains Mono (cifras tabulares) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Hoja de estilos principal de Fcliker -->
+    <link rel="stylesheet" href="assets/css/style.css" />
+
+    <!-- break_infinity.js para cifras astronómicas (1e308+) -->
+    <script src="https://cdn.jsdelivr.net/npm/break_infinity.js@2/dist/break_infinity.min.js"></script>
+  </head>
+  <body>
+    <!-- Lienzo global de partículas y billetes -->
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- Capa flotante para números y Sobre B Dorado -->
+    <div id="floating-layer" aria-hidden="true"></div>
+    <div id="golden-layer" aria-live="polite"></div>
+
+    <!-- Contenedor de notificaciones toast (logros, eventos, guardado) -->
+    <div id="toast-stack" role="status" aria-live="polite"></div>
+
+    <!-- Cabecera superior limpia (3 zonas) -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img
+          src="assets/img/favicon.png"
+          alt="Fcliker"
+          class="brand-mini-crest"
+          onerror="this.style.display='none'"
+        />
+        <span class="brand-wordmark">Fcliker</span>
+      </div>
+
+      <nav class="topbar-nav" aria-label="Navegación principal">
+        <a href="#juego" class="nav-link">Mesa</a>
+        <a href="#escaparate-centro" class="nav-link">Imperio</a>
+        <a href="#sala-prensa" class="nav-link">Transmisión</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button
+          id="btn-audio"
+          type="button"
+          class="hdr-btn"
+          aria-pressed="true"
+          title="Activar o silenciar sonido"
+        >
+          Audio: ON
+        </button>
+        <button
+          id="btn-save-modal"
+          type="button"
+          class="hdr-btn hdr-btn-gold"
+          title="Guardar, exportar o importar partida en Base64"
+        >
+          Guardar / Cargar
+        </button>
+      </div>
+    </header>
+
+    <!-- Teletipo superior de noticias satíricas -->
+    <section class="ticker-bar" aria-label="Teletipo de noticias satíricas">
+      <span class="ticker-label">Última hora</span>
+      <div class="ticker-window">
+        <p id="news-ticker-text" class="ticker-text">
+          Cargando boletín oficial de la Junta Electoral Suprema...
+        </p>
+      </div>
+      <button
+        id="btn-next-news"
+        type="button"
+        class="ticker-next-btn"
+        title="Siguiente titular"
+        aria-label="Siguiente titular"
+      >
+        Siguiente
+      </button>
+    </section>
+
+    <!-- Barra de frenesís / buffs activos (solo visible cuando hay un buff) -->
+    <div id="buff-bar" class="buff-bar hidden" aria-live="polite"></div>
+
+    <!-- ZONA PRINCIPAL: 3 Columnas estilo Cookie Clicker -->
+    <main id="juego" class="game-layout">
+      <!-- COLUMNA IZQUIERDA: Contador gigante, rango y Gran Emblema Central -->
+      <section class="col-left" aria-label="Panel de clics principal">
+        <div class="treasury-backdrop" aria-hidden="true"></div>
+
+        <div class="rank-block">
+          <div id="rank-img-slot" class="rank-avatar"></div>
+          <div class="rank-meta">
+            <span class="rank-kicker">Cargo actual</span>
+            <h2 id="rank-title" class="rank-title">Becario de Fotocopias</h2>
+            <p id="rank-sub" class="rank-sub">Rango 1 de 10</p>
+          </div>
+        </div>
+
+        <div class="counter-block">
+          <div id="money-display" class="money-display">$0</div>
+          <div class="rate-row">
+            <span><strong id="cps-display">$0</strong> / seg</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span><strong id="cpc-display">$1</strong> / clic</span>
+          </div>
+          <div id="combo-indicator" class="combo-indicator">
+            Racha: <span id="combo-value">x1.0</span>
+          </div>
+        </div>
+
+        <!-- Gran Emblema Central Clicable -->
+        <div class="emblem-stage">
+          <div class="emblem-aura" aria-hidden="true"></div>
+          <div class="emblem-orbit" aria-hidden="true"></div>
+          <button
+            id="main-emblem-btn"
+            type="button"
+            class="emblem-button"
+            aria-label="Hacer clic para recaudar capital"
+          >
+            <img
+              id="main-emblem-img"
+              src="assets/img/favicon.png"
+              alt="Gran Escudo Central de Fcliker"
+              class="emblem-img"
+              draggable="false"
+            />
+            <span id="main-emblem-fallback" class="emblem-fallback hidden">
+              <span class="fallback-crest-monogram">FC</span>
+              <span class="fallback-crest-label">Fcliker</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="left-stats-strip">
+          <div class="mini-stat">
+            <span class="mini-stat-label">Clics</span>
+            <span id="stat-clicks" class="mini-stat-val">0</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Total histórico</span>
+            <span id="stat-total" class="mini-stat-val">$0</span>
+          </div>
+          <div class="mini-stat">
+            <span class="mini-stat-label">Sobres B</span>
+            <span id="stat-envelopes" class="mini-stat-val">0</span>
+          </div>
+        </div>
+
+        <!-- Control rápido de audio ambiental/guardado -->
+        <div class="left-footer-note">
+          <span id="autosave-status">Autoguardado listo</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <button id="btn-quick-save" type="button" class="text-action-btn">
+            Guardar ahora
+          </button>
+        </div>
+      </section>
+
+      <!-- COLUMNA CENTRAL: Escaparate visual, Logros, Galería 1-100 y Prestigio -->
+      <section id="escaparate-centro" class="col-center" aria-label="Escaparate, logros y prestigio">
+        <div class="center-tabs" role="tablist" aria-label="Vistas del imperio">
+          <button
+            type="button"
+            role="tab"
+            class="center-tab active"
+            data-tab="showcase"
+            aria-selected="true"
+          >
+            Escaparate
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="center-tab"
+            data-tab="achievements"
+            aria-selected="false"
+          >
+            Logros (<span id="ach-count">0</span>/30)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="center-tab"
+            data-tab="prestige"
+            aria-selected="false"
+          >
+            Prestigio
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="center-tab"
+            data-tab="gallery"
+            aria-selected="false"
+          >
+            Galería 100
+          </button>
+        </div>
+
+        <!-- Panel 1: Escaparate visual de edificios comprados (img 1-20) -->
+        <div id="tab-showcase" class="tab-panel active" role="tabpanel">
+          <div class="panel-intro">
+            <h3>Infraestructura Electoral Activa</h3>
+            <p>
+              Cada edificio comprado despliega sus unidades en tu escaparate con sus
+              imágenes oficiales (<code>1.png</code> a <code>20.png</code>).
+            </p>
+          </div>
+          <div id="showcase-rows" class="showcase-rows"></div>
+        </div>
+
+        <!-- Panel 2: Logros (30 hitos, imágenes 71-90 para los 20 épicos) -->
+        <div id="tab-achievements" class="tab-panel" role="tabpanel">
+          <div class="panel-intro">
+            <h3>Salón de la Fama y Expedientes</h3>
+            <p>
+              Los 20 logros épicos muestran sus imágenes oficiales (<code>71</code> a
+              <code>90</code>). Cada logro desbloqueado aumenta tu multiplicador global
+              en <strong>+2%</strong>.
+            </p>
+          </div>
+          <div id="achievements-bonus-line" class="bonus-summary">
+            Bono de logros actual: <strong>+0%</strong>
+          </div>
+          <div id="achievements-grid" class="achievements-grid"></div>
+        </div>
+
+        <!-- Panel 3: Prestigio ("Amnistía General y Cambio de Chaqueta") -->
+        <div id="tab-prestige" class="tab-panel" role="tabpanel">
+          <div class="prestige-card">
+            <div id="prestige-img-slot" class="prestige-hero-img"></div>
+            <div class="prestige-content">
+              <span class="rank-kicker">Reinicio estratégico</span>
+              <h3>Amnistía General y Cambio de Chaqueta</h3>
+              <p>
+                Disuelve tus edificios actuales y reinicia tu tesorería a cambio de
+                <strong>Puntos de Carisma Eterno</strong>. Cada punto otorga un
+                multiplicador permanente de <strong>+15%</strong> a toda tu producción
+                y poder de clic.
+              </p>
+
+              <div class="prestige-metrics">
+                <div class="prestige-metric">
+                  <span>Carisma actual</span>
+                  <strong id="prestige-current">0</strong>
+                </div>
+                <div class="prestige-metric">
+                  <span>Bono permanente</span>
+                  <strong id="prestige-mult">x1.00</strong>
+                </div>
+                <div class="prestige-metric">
+                  <span>Al reiniciar ahora</span>
+                  <strong id="prestige-pending" class="gold-text">+0</strong>
+                </div>
+              </div>
+
+              <div class="prestige-progress-wrap">
+                <div class="prestige-progress-label">
+                  <span>Progreso hacia el próximo punto</span>
+                  <span id="prestige-next-req">$1T</span>
+                </div>
+                <div class="progress-track">
+                  <div id="prestige-progress-fill" class="progress-fill"></div>
+                </div>
+              </div>
+
+              <button
+                id="btn-prestige"
+                type="button"
+                class="prestige-btn"
+                disabled
+              >
+                Declarar Amnistía General
+              </button>
+              <p id="prestige-hint" class="prestige-hint">
+                Necesitas al menos <strong>$1T</strong> históricos acumulados para
+                obtener tu primer punto de Carisma Eterno.
+              </p>
+            </div>
+          </div>
+
+          <div class="stats-ledger">
+            <h4>Registro histórico de campaña</h4>
+            <div class="ledger-grid">
+              <div class="ledger-row"><span>Reinicios realizados</span><strong id="stat-resets">0</strong></div>
+              <div class="ledger-row"><span>Edificios totales</span><strong id="stat-buildings">0</strong></div>
+              <div class="ledger-row"><span>Mejoras compradas</span><strong id="stat-upgrades">0</strong></div>
+              <div class="ledger-row"><span>Tiempo de mandato</span><strong id="stat-time">0m 0s</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 4: Mapa interactivo de las 100 imágenes -->
+        <div id="tab-gallery" class="tab-panel" role="tabpanel">
+          <div class="panel-intro">
+            <h3>Galería de Archivos Oficiales (1 a 100)</h3>
+            <p>
+              Coloca tus imágenes en <code>assets/img/gallery/1.png</code> …
+              <code>100.png</code> (acepta <code>.png</code>, <code>.jpg</code> y
+              <code>.webp</code>). Aquí puedes revisar cada ranura en vivo.
+            </p>
+          </div>
+          <div class="gallery-filters" role="group" aria-label="Filtrar ranuras de imagen">
+            <button type="button" class="gal-filter active" data-range="all">Todas (100)</button>
+            <button type="button" class="gal-filter" data-range="1-20">Edificios (1–20)</button>
+            <button type="button" class="gal-filter" data-range="21-70">Mejoras (21–70)</button>
+            <button type="button" class="gal-filter" data-range="71-90">Logros (71–90)</button>
+            <button type="button" class="gal-filter" data-range="91-100">Eventos (91–100)</button>
+          </div>
+          <div id="gallery-grid" class="gallery-grid"></div>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: Mejoras (21-70) y 20 Edificios (1-20) -->
+      <aside class="col-right" aria-label="Tienda de mejoras y edificios">
+        <div class="shop-section">
+          <div class="shop-header">
+            <h3>Mejoras (<span id="upg-available-count">0</span>)</h3>
+            <span class="shop-meta">Imágenes 21–70</span>
+          </div>
+          <div id="upgrades-grid" class="upgrades-grid"></div>
+          <div id="upgrade-tooltip" class="upgrade-tooltip hidden" role="tooltip"></div>
+        </div>
+
+        <div class="shop-section buildings-section">
+          <div class="shop-header">
+            <h3>Edificios (20)</h3>
+            <div class="buy-qty-group" role="group" aria-label="Cantidad de compra">
+              <button type="button" class="qty-btn active" data-qty="1">x1</button>
+              <button type="button" class="qty-btn" data-qty="10">x10</button>
+              <button type="button" class="qty-btn" data-qty="100">x100</button>
+              <button type="button" class="qty-btn" data-qty="max">MAX</button>
+            </div>
+          </div>
+          <div id="buildings-list" class="buildings-list"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- SECCIÓN INFERIOR: Reproductor de vídeo oficial F&D.mp4 -->
+    <section id="sala-prensa" class="video-section" aria-label="Transmisión oficial F&D">
+      <div class="video-section-inner">
+        <div class="video-header">
+          <div>
+            <span class="rank-kicker">Sala de prensa oficial</span>
+            <h2 class="video-title">Transmisión Especial: F&amp;D</h2>
+          </div>
+          <div class="video-controls-bar">
+            <button id="btn-video-mute" type="button" class="hdr-btn">
+              Activar sonido
+            </button>
+            <button id="btn-video-cinema" type="button" class="hdr-btn hdr-btn-gold">
+              Modo cine
+            </button>
+            <label for="video-local-input" class="hdr-btn file-label-btn">
+              Probar vídeo local
+            </label>
+            <input
+              id="video-local-input"
+              type="file"
+              accept="video/mp4,video/webm,video/ogg"
+              class="sr-only"
+            />
+          </div>
+        </div>
+
+        <div id="video-frame" class="video-frame">
+          <video
+            id="official-video"
+            src="assets/video/F&D.mp4"
+            poster="assets/img/press-poster.jpg"
+            controls
+            loop
+            playsinline
+            muted
+            preload="metadata"
+          >
+            Tu navegador no soporta la reproducción de vídeo HTML5.
+          </video>
+
+          <!-- Overlay elegante si F&D.mp4 aún no ha sido subido -->
+          <div id="video-fallback" class="video-fallback hidden">
+            <img
+              src="assets/img/press-poster.jpg"
+              alt="Sala de prensa Fcliker"
+              class="video-fallback-bg"
+            />
+            <div class="video-fallback-scrim"></div>
+            <div class="video-fallback-content">
+              <span class="rank-kicker">Archivo pendiente de subida</span>
+              <h3>Sube <code>assets/video/F&amp;D.mp4</code> al repositorio</h3>
+              <p>
+                Cuando publiques el archivo en esa ruta, se reproducirá
+                automáticamente aquí con borde dorado y modo cine. También puedes
+                cargar un vídeo local ahora mismo para previsualizarlo.
+              </p>
+              <label for="video-local-input" class="prestige-btn inline-file-btn">
+                Seleccionar vídeo MP4 local
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <footer class="site-footer">
+          <span>Fcliker · Sátira política de entretenimiento</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span>Progresión exponencial hasta 1e308+</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <button id="btn-reset-hard" type="button" class="footer-danger-link">
+            Borrar partida
+          </button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- MODAL: Exportar / Importar Partida Base64 -->
+    <div id="save-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="save-modal-title">Guardar, Exportar o Importar Partida</h3>
+          <button id="btn-close-save-modal" type="button" class="modal-close" aria-label="Cerrar">
+            ×
+          </button>
+        </div>
+        <p class="modal-desc">
+          Tu progreso se guarda automáticamente en este navegador cada 10 segundos y
+          genera ganancias mientras no estás. Usa el código Base64 para llevarte la
+          partida a otro dispositivo.
+        </p>
+        <div class="modal-actions-row">
+          <button id="btn-export-save" type="button" class="hdr-btn hdr-btn-gold">
+            Generar código Base64
+          </button>
+          <button id="btn-copy-save" type="button" class="hdr-btn">
+            Copiar código
+          </button>
+        </div>
+        <textarea
+          id="save-code-box"
+          class="save-textarea"
+          rows="5"
+          placeholder="Pulsa 'Generar código Base64' para exportar o pega aquí un código guardado para importar..."
+        ></textarea>
+        <div class="modal-foot">
+          <span id="save-modal-feedback" class="modal-feedback"></span>
+          <button id="btn-import-save" type="button" class="prestige-btn modal-primary-btn">
+            Importar partida
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Progreso Offline -->
+    <div id="offline-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="offline-modal-title">
+      <div class="modal-card modal-card-narrow">
+        <div class="modal-head">
+          <h3 id="offline-modal-title">Tu maquinaria siguió trabajando</h3>
+          <button id="btn-close-offline" type="button" class="modal-close" aria-label="Cerrar">
+            ×
+          </button>
+        </div>
+        <p class="modal-desc">
+          Mientras estabas fuera (<strong id="offline-time-away">0s</strong>), tus
+          ministerios, bots y constructoras recaudaron:
+        </p>
+        <div id="offline-earned" class="offline-amount">+$0</div>
+        <button id="btn-claim-offline" type="button" class="prestige-btn modal-primary-btn">
+          Recoger ganancias
+        </button>
+      </div>
+    </div>
+
+    <!-- Scripts principales de Fcliker (arquitectura limpia GitHub Pages) -->
+    <script src="src/js/config.js"></script>
+    <script src="src/js/audio.js"></script>
+    <script src="src/js/engine.js"></script>
+    <script src="src/js/ui.js"></script>
+  </body>
+</html>

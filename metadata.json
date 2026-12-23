@@ -1,0 +1,6 @@
+{
+  "name": "Fcliker",
+  "description": "Juego clicker satírico político de progresión exponencial (1e308+) con 100 imágenes dinámicas, audio Web Audio API, sobres dorados y reproductor oficial F&D.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
